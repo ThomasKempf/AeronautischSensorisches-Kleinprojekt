@@ -46,6 +46,7 @@ TextZone yawText(0, 55, 30, 10, 1);
 TextZone magnetTitle(92, 55, 30, 10, 1);
 TextZone magnetText(105, 45, 30, 10, 1);
 uint8_t center[2] = {64,32};
+uint8_t extRadius = 30, intRadius = 20;
 
 
 void drawHalfCircleHorizontal(uint8_t cx, uint8_t cy, uint8_t r)
@@ -60,7 +61,6 @@ void drawHalfCircleHorizontal(uint8_t cx, uint8_t cy, uint8_t r)
 
 void creatCenterCercle()
 {
-  uint8_t extRadius = 30, intRadius = 20;
   display.drawCircle(center[0], center[1], extRadius, SSD1306_WHITE); // cercle exterieur
   drawHalfCircleHorizontal(center[0], center[1], extRadius+1); // demi cercle plein
   display.drawCircle(center[0], center[1], intRadius, SSD1306_INVERSE); // cercle interieux
@@ -68,13 +68,56 @@ void creatCenterCercle()
 
 
 
-void drawTextXY(int x, int y, int size, const char* text)
+void refreshExtCercle(float actualAngle)
 {
-  display.setCursor(x, y);
-  display.setTextSize(size);
-  display.setTextColor(SSD1306_WHITE);
-  display.print(text);
+  float a1,a0;
+  if (actualAngle >= PI)
+  {
+    a1 = actualAngle;
+    a0 = actualAngle - PI;
+  }
+  else
+  {
+    a0 = actualAngle;
+    a1 = actualAngle + PI;
+  }
+
+  int8_t cxn = center[0] - extRadius;
+  int8_t cxp = center[0] + extRadius;
+  int8_t cyn = center[1] - extRadius;
+  int8_t cyp = center[1] + extRadius;
+  for (uint8_t x = cxn; x <= cxp; x++)
+  {
+    for (uint8_t y = cyn; y <= cyp; y++)
+    {
+      // difference entre pixel et le centre
+      int8_t dx = x - center[0]; 
+      int8_t dy = center[1] - y;
+      // distance par rapport au centre
+      float dist = sqrt(dx * dx + dy * dy);
+      if (dist >= (intRadius+1) && dist <= (extRadius-1)) // si dans l'anneau
+      {
+        float angle = atan2(dy, dx);
+        if (angle < 0)
+          angle += 2 * PI;
+        // angle opposé
+        float angleOpp = angle + PI;
+        if (angleOpp >= 2 * PI)
+          angleOpp -= 2 * PI;
+        if(angle >= a0 && angle <= a1)
+        {
+          display.drawPixel(x, y, SSD1306_WHITE);
+        }
+        else
+        {
+          display.drawPixel(x, y, SSD1306_BLACK);
+        }
+      }
+    }
+  }
 }
+
+
 
 
 
@@ -99,8 +142,21 @@ void setup()
   magnetTitle.draw("Compas");
   magnetText.draw("N");
   display.display();
+
 }
 
 void loop()
 {
+  int old = 0;
+  for (int8_t i = 0; i <= 360; i++)
+  {
+  refreshExtCercle(old*10* PI / 180.0);  // exemple
+  display.display();
+  old = i;
+  }
+
 }
+
+
+
+
