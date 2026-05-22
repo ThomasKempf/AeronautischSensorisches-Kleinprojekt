@@ -75,48 +75,39 @@ void creatCenterCercle()
 }
 
 
-void refreshExtCercle(float actualAngle)
-{
-  float vx = cos(actualAngle);
-  float vy = sin(actualAngle);
-  Serial.print("actual: ");
-  Serial.print(actualAngle);
-  Serial.print(" vx: ");
-  Serial.print(vx);
-  Serial.print(" vy: ");
-  Serial.println(vy);
 
+void refreshCercle(float roll, float pitch)// pitch (-pi,pi)
+{
+  float rx = cos(roll);
+  float ry = sin(roll);
+  // calc pitch
+  float lengPitch = intRadius*sin(pitch);
+  int16_t centerPitchX = center[0] + lengPitch*ry;
+  int16_t centerPitchY = center[1] + lengPitch*rx;
+  display.drawPixel(centerPitchX, centerPitchY, SSD1306_INVERSE);
   // ✅ initialisation X
   int8_t dx = cxn - center[0];
   int16_t dx2 = dx * dx;
-
   for (uint8_t x = cxn; x <= cxp; x++)
   {
     // ✅ initialisation Y pour chaque colonne
     int8_t dy = center[1] - cyn;
     int16_t dy2 = dy * dy;
-
     for (uint8_t y = cyn; y <= cyp; y++)
     {
       int16_t dist2 = dx2 + dy2;
-
       if (dist2 >= int2 && dist2 <= ext2)
       {
-        int16_t cross = dx * vy - dy * vx;
-
+        // refrech extern cercle
+        int16_t cross = dx * ry - dy * rx;
         if (cross >= 0)
           display.drawPixel(x, y, SSD1306_BLACK);
         else
           display.drawPixel(x, y, SSD1306_WHITE);
       }
-
-      // ✅ mise à jour Y (descend)
-      // AVANT: dy
       dy--;  
-      // maintenant on met à jour dy² avec la BONNE formule
       dy2 += -2 * (dy + 1) + 1;
     }
-
     // ✅ mise à jour X (avance)
     dx++;
     dx2 += 2 * dx - 1;
@@ -154,8 +145,9 @@ void loop()
 {
   for (int16_t i = 0; i <= 360; i++)
   {
-  refreshExtCercle(i* PI / 180.0);  // exemple
-  display.display();
+    float j = (45)* PI / 180;
+    refreshCercle(i* PI / 180.0,j);  // exemple
+    display.display();
   }
 }
 
