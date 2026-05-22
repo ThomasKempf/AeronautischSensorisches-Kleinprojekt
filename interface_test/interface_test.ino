@@ -47,6 +47,14 @@ TextZone magnetTitle(92, 55, 30, 10, 1);
 TextZone magnetText(105, 45, 30, 10, 1);
 uint8_t center[2] = {64,32};
 uint8_t extRadius = 30, intRadius = 20;
+// OPTIMISATION refreshExtCercle
+int8_t cxn = center[0] - extRadius;
+int8_t cxp = center[0] + extRadius;
+int8_t cyn = center[1] - extRadius;
+int8_t cyp = center[1] + extRadius;
+int32_t ext2 = (extRadius-1) * (extRadius-1);
+int32_t int2 = (intRadius+1) * (intRadius+1);
+float PI2 = (2 * PI);
 
 
 void drawHalfCircleHorizontal(uint8_t cx, uint8_t cy, uint8_t r)
@@ -67,56 +75,53 @@ void creatCenterCercle()
 }
 
 
-
 void refreshExtCercle(float actualAngle)
 {
-  float a1,a0;
-  if (actualAngle >= PI)
-  {
-    a1 = actualAngle;
-    a0 = actualAngle - PI;
-  }
-  else
-  {
-    a0 = actualAngle;
-    a1 = actualAngle + PI;
-  }
+  float vx = cos(actualAngle);
+  float vy = sin(actualAngle);
+  Serial.print("actual: ");
+  Serial.print(actualAngle);
+  Serial.print(" vx: ");
+  Serial.print(vx);
+  Serial.print(" vy: ");
+  Serial.println(vy);
 
-  int8_t cxn = center[0] - extRadius;
-  int8_t cxp = center[0] + extRadius;
-  int8_t cyn = center[1] - extRadius;
-  int8_t cyp = center[1] + extRadius;
+  // ✅ initialisation X
+  int8_t dx = cxn - center[0];
+  int16_t dx2 = dx * dx;
+
   for (uint8_t x = cxn; x <= cxp; x++)
   {
+    // ✅ initialisation Y pour chaque colonne
+    int8_t dy = center[1] - cyn;
+    int16_t dy2 = dy * dy;
+
     for (uint8_t y = cyn; y <= cyp; y++)
     {
-      // difference entre pixel et le centre
-      int8_t dx = x - center[0]; 
-      int8_t dy = center[1] - y;
-      // distance par rapport au centre
-      float dist = sqrt(dx * dx + dy * dy);
-      if (dist >= (intRadius+1) && dist <= (extRadius-1)) // si dans l'anneau
+      int16_t dist2 = dx2 + dy2;
+
+      if (dist2 >= int2 && dist2 <= ext2)
       {
-        float angle = atan2(dy, dx);
-        if (angle < 0)
-          angle += 2 * PI;
-        // angle opposé
-        float angleOpp = angle + PI;
-        if (angleOpp >= 2 * PI)
-          angleOpp -= 2 * PI;
-        if(angle >= a0 && angle <= a1)
-        {
-          display.drawPixel(x, y, SSD1306_WHITE);
-        }
-        else
-        {
+        int16_t cross = dx * vy - dy * vx;
+
+        if (cross >= 0)
           display.drawPixel(x, y, SSD1306_BLACK);
-        }
+        else
+          display.drawPixel(x, y, SSD1306_WHITE);
       }
+
+      // ✅ mise à jour Y (descend)
+      // AVANT: dy
+      dy--;  
+      // maintenant on met à jour dy² avec la BONNE formule
+      dy2 += -2 * (dy + 1) + 1;
     }
+
+    // ✅ mise à jour X (avance)
+    dx++;
+    dx2 += 2 * dx - 1;
   }
 }
-
 
 
 
@@ -130,7 +135,7 @@ void setup()
     Serial.println("Erreur OLED");
     while (1);
   }
-
+  //display
   display.clearDisplay();
   creatCenterCercle();
   rollTitle.draw("Roll");
@@ -147,14 +152,11 @@ void setup()
 
 void loop()
 {
-  int old = 0;
-  for (int8_t i = 0; i <= 360; i++)
+  for (int16_t i = 0; i <= 360; i++)
   {
-  refreshExtCercle(old*10* PI / 180.0);  // exemple
+  refreshExtCercle(i* PI / 180.0);  // exemple
   display.display();
-  old = i;
   }
-
 }
 
 
