@@ -54,6 +54,7 @@ int8_t cyn = center[1] - extRadius;
 int8_t cyp = center[1] + extRadius;
 int32_t ext2 = (extRadius-1) * (extRadius-1);
 int32_t int2 = (intRadius+1) * (intRadius+1);
+int32_t intMini2 = (intRadius-1) * (intRadius-1);
 float PI2 = (2 * PI);
 
 
@@ -72,6 +73,26 @@ void creatCenterCercle()
   display.drawCircle(center[0], center[1], extRadius, SSD1306_WHITE); // cercle exterieur
   drawHalfCircleHorizontal(center[0], center[1], extRadius+1); // demi cercle plein
   display.drawCircle(center[0], center[1], intRadius, SSD1306_INVERSE); // cercle interieux
+}
+
+
+void drawRollSeparation(float roll, int x, int y, int cxp, int cyp)
+{
+  // ✅ normale (rotation +90°)
+  float rx = cos(roll);
+  float ry = sin(roll);
+
+  // ✅ vecteur depuis le point pivot (point vert)
+  int16_t dxp = x - cxp;
+  int16_t dyp = cyp - y;
+
+  // ✅ produit vectoriel
+  float cross = dxp * ry - dyp * rx;
+
+  if (cross >= 0)
+    display.drawPixel(x, y, SSD1306_BLACK);
+  else
+    display.drawPixel(x, y, SSD1306_WHITE);
 }
 
 
@@ -96,7 +117,11 @@ void refreshCercle(float roll, float pitch)// pitch (-pi,pi)
     for (uint8_t y = cyn; y <= cyp; y++)
     {
       int16_t dist2 = dx2 + dy2;
-      if (dist2 >= int2 && dist2 <= ext2)
+      if (dist2 < intMini2)
+      {
+        drawRollSeparation(roll, x, y, centerPitchX, centerPitchY);
+      }
+      else if (dist2 >= int2 && dist2 <= ext2)
       {
         // refrech extern cercle
         int16_t cross = dx * ry - dy * rx;
@@ -145,7 +170,7 @@ void loop()
 {
   for (int16_t i = 0; i <= 360; i++)
   {
-    float j = (45)* PI / 180;
+    float j = (25)* PI / 180;
     refreshCercle(i* PI / 180.0,j);  // exemple
     display.display();
   }
