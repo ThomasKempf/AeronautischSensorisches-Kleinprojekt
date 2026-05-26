@@ -76,26 +76,6 @@ void creatCenterCercle()
 }
 
 
-void drawRollSeparation(float roll, int x, int y, int cxp, int cyp)
-{
-  // ✅ normale (rotation +90°)
-  float rx = cos(roll);
-  float ry = sin(roll);
-
-  // ✅ vecteur depuis le point pivot (point vert)
-  int16_t dxp = x - cxp;
-  int16_t dyp = cyp - y;
-
-  // ✅ produit vectoriel
-  float cross = dxp * ry - dyp * rx;
-
-  if (cross >= 0)
-    display.drawPixel(x, y, SSD1306_BLACK);
-  else
-    display.drawPixel(x, y, SSD1306_WHITE);
-}
-
-
 
 void refreshCercle(float roll, float pitch)// pitch (-pi,pi)
 {
@@ -119,7 +99,15 @@ void refreshCercle(float roll, float pitch)// pitch (-pi,pi)
       int16_t dist2 = dx2 + dy2;
       if (dist2 < intMini2)
       {
-        drawRollSeparation(roll, x, y, centerPitchX, centerPitchY);
+        // ✅ vecteur depuis le point pivot (point vert)
+        int16_t dxp = x - centerPitchX;
+        int16_t dyp = centerPitchY - y;
+        // ✅ produit vectoriel
+        float cross = dxp * ry - dyp * rx;
+        if (cross >= 0)
+          display.drawPixel(x, y, SSD1306_BLACK);
+        else
+          display.drawPixel(x, y, SSD1306_WHITE);
       }
       else if (dist2 >= int2 && dist2 <= ext2)
       {
@@ -139,7 +127,14 @@ void refreshCercle(float roll, float pitch)// pitch (-pi,pi)
   }
 }
 
-
+void refrechPos(float roll, float pitch, float yaw)
+{
+  rollText.draw(String((int)(roll * 180.0 / PI)));
+  pitchText.draw(String((int)(pitch * 180.0 / PI)));
+  yawText.draw(String((int)(yaw * 180.0 / PI)));
+  refreshCercle(roll,pitch);  // exemple
+  display.display();
+}
 
 
 void setup()
