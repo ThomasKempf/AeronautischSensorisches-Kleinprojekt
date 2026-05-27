@@ -166,8 +166,7 @@ void loop()
   for (int16_t i = 0; i <= 360; i++)
   {
     float j = (25)* PI / 180;
-    refreshCercle(i* PI / 180.0,j);  // exemple
-    display.display();
+    refrechPos(i* PI / 180, j, 0);
   }
 }
 
