@@ -81,13 +81,19 @@ void readRawData()
 // ===== CALCUL =====
 float calcRoll()
 {
-  float roll = RPY[0] + data[1][0] * timerDelay;
+  float rollA = atan2(data[0][1], data[0][2]);
+  float accel = data[1][0] * timerDelay;
+  float roll = rollA + accel;
   return roll;
 }
 
 float calcPitch()
 {
-  float pitch = RPY[1] + data[1][1] * timerDelay;
+  float pitchA = atan2(-data[0][0],
+                         sqrt(data[0][1] * data[0][1] +
+                              data[0][2] * data[0][2]));
+  float accel = data[1][1] * timerDelay;
+  float pitch = pitchA + accel;
   return pitch;
 }
 
