@@ -8,68 +8,53 @@
 // ===== DISPLAY =====
 Adafruit_SSD1306 display(128, 64, &SPI, OLED_DC, OLED_RESET, OLED_CS);
 
-TextZone yawText(0, 55, 30, 10);
-
 // ===== DATA =====
 uint8_t center[2] = {64, 32};
-uint8_t extRadius = 20;
-
-// ===== CLASS =====
-TextZone::TextZone(uint8_t _x, uint8_t _y, uint8_t _w, uint8_t _h)
-{
-  x = _x;
-  y = _y;
-  width = _w;
-  height = _h;
-}
+uint8_t intRadius = 15;
+uint8_t extRadius = 31;
 
 
-void TextZone::draw(const int &text)
-{
-  display.fillRect(x, y, width, height, SSD1306_BLACK);
-  display.setCursor(x, y);
-  display.print(text);
-}
-
-
-void makeStaticTextZone(uint8_t x, uint8_t y, const String &text)
+void makeStaticTextZone(uint8_t x, uint8_t y, const int &text)
 {
   display.setCursor(x, y);
   display.print(text);
 }
-// ===== CORE RENDER =====
 
-void drawPlane(uint8_t diameter, uint8_t wingspan, float yaw)
+void drawCompassLetters(float yaw)
 {
-  uint8_t radius = diameter / 2;
-  // Centre
-  int cx = center[0];
-  int cy = center[1];
-  display.fillCircle(cx, cy, (wingspan/2)+2,  SSD1306_BLACK);
-  // Angle en radians
-  float angle = yaw * PI / 180.0;
-  // Direction principale (avant de l'avion)
-  float dx = sin(angle);
-  float dy = -cos(angle);
-  // Direction perpendiculaire (ailes)
-  float px = cos(angle);
-  float py = sin(angle);
-  // ===== Corps (cercle centre) =====
-  display.fillCircle(cx, cy, radius, SSD1306_WHITE);
-  // ===== Ailes (ligne perpendiculaire) =====
-  int halfWings = wingspan / 2;
-  int x1 = cx + px * halfWings;
-  int y1 = cy + py * halfWings;
-  display.drawLine(cx, cy, x1, y1, SSD1306_WHITE);
+  int r = intRadius + 8; // légèrement à l'extérieur
+  // angles des directions (en degrés)
+  const int angles[4] = {0, 90, 180, 270};
+  const char* labels[4] = {"N", "E", "S", "W"};
+  for (int i = 0; i < 4; i++)
+  {
+    // correction avec yaw
+    float angle = (angles[i] - yaw) * PI / 180.0;
+    int x = center[0] + r * sin(angle);
+    int y = center[1] - r * cos(angle);
+    display.setCursor(x - 3, y - 3); // centrer un peu le texte
+    display.print(labels[i]);
+  }
+}
+
+void drawStaticRepresentation()
+{
+  display.drawCircle(center[0], center[1], intRadius, SSD1306_WHITE);
+  display.drawCircle(center[0], center[1], extRadius, SSD1306_WHITE);
+  // pointeur fixe (vers le haut = nord écran)
+  display.drawLine(center[0], center[1], center[0], center[1] - intRadius, SSD1306_WHITE);
+  // centre
+  display.fillCircle(center[0], center[1], 2, SSD1306_WHITE);
 }
 
 
 // ===== UI =====
-void refrechPos(int roll, int pitch, int yaw)
+void refrechPos(int yaw)
 {
-  display.fillRect(105, 45, 30, 10, SSD1306_BLACK);
-  display.setCursor(105, 45);
-  drawPlane(10, 32,yaw);
+  display.clearDisplay();
+  drawStaticRepresentation();
+  makeStaticTextZone(0, 0, yaw);
+  drawCompassLetters(yaw);
   display.display();
 }
 
@@ -83,9 +68,5 @@ void initDisplay()
   display.clearDisplay();
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
-  display.drawCircle(center[0], center[1], extRadius, SSD1306_WHITE);
-  makeStaticTextZone(0, 0, "Roll");
-  makeStaticTextZone(98, 0, "Pitch");
-  makeStaticTextZone(0, 45, "Yaw");
   display.display();
 }
