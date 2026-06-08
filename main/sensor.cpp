@@ -6,10 +6,10 @@
 Adafruit_BNO055 bno = Adafruit_BNO055(55, 0x29, &Wire);
 
 // ===== DATA =====
-float data[3][3];
+float data[3][3]; // accel / giro / magnetic
 float timerDelay = 0.1;
 float alpha = 0.98;
-float RPY[3];
+float RPY[3] = {0.0, 0.0, 0.0};
 
 volatile bool flag = false;
 
@@ -64,7 +64,7 @@ void readRawData()
   bno.getEvent(&sensorValue[0], Adafruit_BNO055::VECTOR_ACCELEROMETER);
   bno.getEvent(&sensorValue[1], Adafruit_BNO055::VECTOR_GYROSCOPE);
   bno.getEvent(&sensorValue[2], Adafruit_BNO055::VECTOR_MAGNETOMETER);
-
+  // accéléromètre pour les positions stable, ce base sur la gravité pour connaitre l'orientation
   data[0][0] = sensorValue[0].acceleration.x;
   data[0][1] = sensorValue[0].acceleration.y;
   data[0][2] = sensorValue[0].acceleration.z;
@@ -81,22 +81,15 @@ void readRawData()
 // ===== CALCUL =====
 float calcRoll()
 {
-  float rollAcc = atan2(data[0][1], data[0][2]);
-  float roll = RPY[0] + data[1][0] * timerDelay;
-
-  roll = alpha * roll + (1 - alpha) * rollAcc;
+  float roll = atan2(data[0][1], data[0][2]);
   return roll;
 }
 
 float calcPitch()
 {
-  float pitchAcc = atan2(-data[0][0],
+  float pitch = atan2(-data[0][0],
                          sqrt(data[0][1] * data[0][1] +
                               data[0][2] * data[0][2]));
-
-  float pitch = RPY[1] + data[1][1] * timerDelay;
-
-  pitch = alpha * pitch + (1 - alpha) * pitchAcc;
   return pitch;
 }
 
