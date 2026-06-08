@@ -58,6 +58,7 @@ void creatCenterCercle();
 void refreshCercle(float roll, float pitch);
 void drawPlane(uint8_t diameter, uint8_t wingspan);
 void refrechPos(int roll, int pitch, int yaw);
+void refreshCompass(int yaw);
 
 // init
 void initDisplay();

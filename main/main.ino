@@ -17,5 +17,6 @@ void loop()
     int r, p, y;
     extractRPY(&r, &p, &y);
     refrechPos(r, p, y);
+    //refreshCompass(y);
   }
 }

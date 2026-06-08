@@ -8,26 +8,11 @@
 // ===== DISPLAY =====
 Adafruit_SSD1306 display(128, 64, &SPI, OLED_DC, OLED_RESET, OLED_CS);
 
-// ===== TEXT ZONES =====
-TextZone rollText(0, 12, 30, 10);
-TextZone pitchText(98, 12, 30, 10);
 TextZone yawText(0, 55, 30, 10);
 
 // ===== DATA =====
 uint8_t center[2] = {64, 32};
-uint8_t extRadius = 30;
-uint8_t intRadius = 20;
-
-int8_t cxn = center[0] - extRadius;
-int8_t cxp = center[0] + extRadius;
-int8_t cyn = center[1] - extRadius;
-int8_t cyp = center[1] + extRadius;
-
-int32_t ext2 = (extRadius - 1) * (extRadius - 1);
-int32_t int2 = (intRadius + 1) * (intRadius + 1);
-int32_t intMini2 = (intRadius - 1) * (intRadius - 1);
-
-float PI2 = (2 * PI);
+uint8_t extRadius = 20;
 
 // ===== CLASS =====
 TextZone::TextZone(uint8_t _x, uint8_t _y, uint8_t _w, uint8_t _h)
@@ -52,126 +37,39 @@ void makeStaticTextZone(uint8_t x, uint8_t y, const String &text)
   display.setCursor(x, y);
   display.print(text);
 }
-
-
-// ===== DRAW =====
-void drawHalfCircleHorizontal(uint8_t cx, uint8_t cy, uint8_t r)
-{
-  for (int y = -r; y <= 0; y++)
-  {
-    uint8_t xSpan = sqrt(r * r - y * y);
-    display.drawFastHLine(cx - xSpan, cy + y, 2 * xSpan, SSD1306_WHITE);
-  }
-}
-
-void creatCenterCercle()
-{
-  display.drawCircle(center[0], center[1], extRadius, SSD1306_WHITE);
-  drawHalfCircleHorizontal(center[0], center[1], extRadius + 1);
-  display.drawCircle(center[0], center[1], intRadius, SSD1306_INVERSE);
-}
-
 // ===== CORE RENDER =====
-void refreshCercle(int roll, int pitch)
-{
-  float rx = cos(roll*PI/180);
-  float ry = sin(roll*PI/180);
 
-  // ✅ point pivot (pitch)
-  float lengPitch = intRadius * sin(pitch*PI/180);
-  int16_t centerPitchX = center[0] + lengPitch * ry;
-  int16_t centerPitchY = center[1] + lengPitch * rx;
-  int8_t dx = cxn - center[0];
-  int16_t dx2 = dx * dx;
-
-  for (uint8_t x = cxn; x <= cxp; x++)
-  {
-    int8_t dy = center[1] - cyn;
-    int16_t dy2 = dy * dy;
-
-    for (uint8_t y = cyn; y <= cyp; y++)
-    {
-      int16_t dist2 = dx2 + dy2;
-
-      // ✅ intérieur (ligne déplacée)
-      if (dist2 < intMini2)
-      {
-        int16_t dxp = x - centerPitchX;
-        int16_t dyp = centerPitchY - y;
-
-        float cross = dxp * ry - dyp * rx;
-
-        if (cross >= 0)
-          display.drawPixel(x, y, SSD1306_BLACK);
-        else
-          display.drawPixel(x, y, SSD1306_WHITE);
-      }
-      // ✅ couronne extérieure
-      else if (dist2 >= int2 && dist2 <= ext2)
-      {
-        int16_t cross = dx * ry - dy * rx;
-
-        if (cross >= 0)
-          display.drawPixel(x, y, SSD1306_BLACK);
-        else
-          display.drawPixel(x, y, SSD1306_WHITE);
-      }
-
-      dy--;
-      dy2 += -2 * (dy + 1) + 1;
-    }
-
-    dx++;
-    dx2 += 2 * dx - 1;
-  }
-}
-
-
-String getDirection(float yaw)
-{
-    if (yaw < 0) yaw += 360;
-
-    if (yaw >= 337.5 || yaw < 22.5) return "N";
-    else if (yaw < 67.5) return "NE";
-    else if (yaw < 112.5) return "E";
-    else if (yaw < 157.5) return "SE";
-    else if (yaw < 202.5) return "S";
-    else if (yaw < 247.5) return "SW";
-    else if (yaw < 292.5) return "W";
-    else return "NW";
-}
-
-
-void drawPlane(uint8_t diameter, uint8_t wingspan)
+void drawPlane(uint8_t diameter, uint8_t wingspan, float yaw)
 {
   uint8_t radius = diameter / 2;
   // Centre
-  uint8_t cx = center[0];
-  uint8_t cy = center[1];
-  // ===== Corps (cercle plein) =====
-  display.fillCircle(cx, cy, radius, SSD1306_INVERSE);
-  // ===== Ailes =====
-  uint8_t halfWings = wingspan / 2;
-  for (uint8_t i = 0; i < 3; i++)
-  {
-    display.drawFastHLine(cx - halfWings, cy-1+i, ((wingspan/2)-radius), SSD1306_INVERSE);
-    display.drawFastHLine(cx + radius+1, cy-1+i, ((wingspan/2)-radius), SSD1306_INVERSE);
-  }
+  int cx = center[0];
+  int cy = center[1];
+  display.fillCircle(cx, cy, (wingspan/2)+2,  SSD1306_BLACK);
+  // Angle en radians
+  float angle = yaw * PI / 180.0;
+  // Direction principale (avant de l'avion)
+  float dx = sin(angle);
+  float dy = -cos(angle);
+  // Direction perpendiculaire (ailes)
+  float px = cos(angle);
+  float py = sin(angle);
+  // ===== Corps (cercle centre) =====
+  display.fillCircle(cx, cy, radius, SSD1306_WHITE);
+  // ===== Ailes (ligne perpendiculaire) =====
+  int halfWings = wingspan / 2;
+  int x1 = cx + px * halfWings;
+  int y1 = cy + py * halfWings;
+  display.drawLine(cx, cy, x1, y1, SSD1306_WHITE);
 }
 
 
 // ===== UI =====
 void refrechPos(int roll, int pitch, int yaw)
 {
-  refreshCercle(roll, pitch);
-  rollText.draw(roll);
-  pitchText.draw(pitch);
-  yawText.draw(yaw);
-  String direction = getDirection(yaw);
   display.fillRect(105, 45, 30, 10, SSD1306_BLACK);
   display.setCursor(105, 45);
-  display.print(direction);
-  drawPlane(10, 32);
+  drawPlane(10, 32,yaw);
   display.display();
 }
 
@@ -185,7 +83,7 @@ void initDisplay()
   display.clearDisplay();
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
-  creatCenterCercle();
+  display.drawCircle(center[0], center[1], extRadius, SSD1306_WHITE);
   makeStaticTextZone(0, 0, "Roll");
   makeStaticTextZone(98, 0, "Pitch");
   makeStaticTextZone(0, 45, "Yaw");
