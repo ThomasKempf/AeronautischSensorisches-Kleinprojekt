@@ -14,7 +14,13 @@ uint8_t intRadius = 15;
 uint8_t extRadius = 31;
 
 
-void makeStaticTextZone(uint8_t x, uint8_t y,String text)
+void makeStaticTextChar(uint8_t x, uint8_t y,const char* text)
+{
+  display.setCursor(x, y);
+  display.print(text);
+}
+
+void makeStaticTextInt(uint8_t x, uint8_t y,int text)
 {
   display.setCursor(x, y);
   display.print(text);
@@ -53,7 +59,7 @@ void refrechPos(int yaw)
 {
   display.clearDisplay();
   drawStaticRepresentation();
-  makeStaticTextZone(0, 0, String(yaw));
+  makeStaticTextInt(0, 0, yaw);
   drawCompassLetters(yaw);
   display.display();
 }
@@ -62,17 +68,37 @@ void refrechPos(int yaw)
 void calibrationInstruction(uint8_t calibStep[])
 {
   display.clearDisplay();
-  makeStaticTextZone(0, 0,"Place it horizontally");
-  makeStaticTextZone(0, 10,"and rotate it at a");
-  makeStaticTextZone(0, 20,"constant speed, alway");
-  makeStaticTextZone(0, 30,"in the same direction");
-  makeStaticTextZone(0, 50,"Calibration: ");
-  makeStaticTextZone(80, 50,String(calibStep[0]+calibStep[1]));
-  makeStaticTextZone(90, 50,"/ 6");
+  makeStaticTextChar(0, 0,"Place it horizontally");
+  makeStaticTextChar(0, 10,"and rotate it at a");
+  makeStaticTextChar(0, 20,"constant speed, alway");
+  makeStaticTextChar(0, 30,"in the same direction");
+  makeStaticTextChar(0, 50,"Calibration: ");
+  makeStaticTextInt(80, 50,(calibStep[0]+calibStep[1]));
+  makeStaticTextChar(90, 50,"/ 6");
   display.display();
 }
 // Place the sensor horizontally and rotate it at a constant speed, always in the same direction, to calibrate it.
 // ===== INIT =====
+
+bool OrientationAlarm(int r,int p)
+{
+  int limit = 10;
+  if (((r > limit) || (r < (limit*(-1)))) || ((p > limit) || (p < (limit*(-1)))))
+  {
+    display.clearDisplay();
+    makeStaticTextChar(10, 10,"Horizontal limit");
+    makeStaticTextChar(10, 20,"overrun");
+    makeStaticTextChar(10, 40,"ROLL");
+    makeStaticTextInt(50, 40,r);
+    makeStaticTextChar(10, 50,"PITCH");
+    makeStaticTextInt(50, 50,p);
+    display.display();
+    return false;
+  }
+  return true;
+}
+
+
 void initDisplay()
 {
   if (!display.begin(SSD1306_SWITCHCAPVCC))

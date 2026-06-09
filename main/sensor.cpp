@@ -8,7 +8,6 @@ Adafruit_BNO055 bno = Adafruit_BNO055(55, 0x29, &Wire);
 // ===== DATA =====
 float data[3][3]; // accel / giro / magnetic
 float timerDelay = 0.1; // s
-float alpha = 0.98;
 float RPY[3] = {0.0, 0.0, 0.0};
 
 volatile bool flag = false;
@@ -80,6 +79,7 @@ void readRawData()
   data[2][1] = sensorValue[2].magnetic.y;
   data[2][2] = sensorValue[2].magnetic.z;
 }
+
 
 void updateMinMax(float min[], float max[],uint8_t i)
 {

@@ -2,6 +2,7 @@
 #include "interface.h"
 
 float offset[2];
+int r, p, y;
 
 void calibration()
 {
@@ -15,22 +16,20 @@ void calibration()
     {
       flag = false;
       readRawData();
+      calcRPY(offset);
+      extractRPY(&r, &p, &y);
+      bool OrientationOk = OrientationAlarm(r,p);
+      if (OrientationOk)
+      {
       nextStepCalibration(max ,min ,oldValue ,calibStep ,tendance);
       calibrationInstruction(calibStep);
+      }
     }
   } 
   while ((calibStep[0] < 3) || (calibStep[1] < 3));
   for (uint8_t i = 0; i < 2; i++)
   {
     offset[i] = min[i] + ((max[i]-min[i])/2);
-    Serial.println("-------");
-    Serial.print(i);
-    Serial.print(" ");
-    Serial.print(min[i]);
-    Serial.print(" ");
-    Serial.print(max[i]);
-    Serial.print(" ");
-    Serial.println(offset[i]);
   }
 }
 
@@ -49,11 +48,12 @@ void loop()
     flag = false;
     readRawData();
     calcRPY(offset);
-    int r, p, y;
     extractRPY(&r, &p, &y);
-    refrechPos(y);
-    // Serial.print(offset[0]);
-    // Serial.print(" ");
-    // Serial.println(offset[1]);
+    OrientationAlarm(r,p);
+    bool OrientationOk = OrientationAlarm(r,p);
+    if (OrientationOk)
+    {
+      refrechPos(y);
+    }
   }
 }

@@ -12,5 +12,6 @@ void refrechPos(int yaw);
 // init
 void initDisplay();
 void calibrationInstruction(uint8_t calibStep[]);
+bool OrientationAlarm(int r,int p);
 
 #endif
