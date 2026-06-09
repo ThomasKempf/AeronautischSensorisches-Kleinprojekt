@@ -111,7 +111,10 @@ void controlTendance(uint8_t i, uint8_t tendance[], uint8_t calibStep[],float ol
   }
   if ((newTendance != 2) && (newTendance != tendance[i]))
   {
-    calibStep[i] = calibStep[i] + 1;
+    if(calibStep[i] < 3)
+    {
+      calibStep[i] = calibStep[i] + 1;
+    }
     tendance[i] = newTendance;
   }
 }
@@ -160,7 +163,8 @@ float calcPitch()
 
 float calcYaw(float offset[])
 {
-  float yaw = atan2((data[2][0]-offset[0]), (data[2][1]-offset[1]));
+  float yaw = atan2((data[2][1]-offset[1])*(-1), (data[2][0]-offset[0])*(-1));
+  yaw = yaw + PI;
   return yaw;
 }
 

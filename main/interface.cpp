@@ -62,12 +62,16 @@ void refrechPos(int yaw)
 void calibrationInstruction(uint8_t calibStep[])
 {
   display.clearDisplay();
-  makeStaticTextZone(0, 0,"calibration");
-  makeStaticTextZone(0, 10,String(calibStep[0]));
-  makeStaticTextZone(0, 20,String(calibStep[1]));
+  makeStaticTextZone(0, 0,"Place it horizontally");
+  makeStaticTextZone(0, 10,"and rotate it at a");
+  makeStaticTextZone(0, 20,"constant speed, alway");
+  makeStaticTextZone(0, 30,"in the same direction");
+  makeStaticTextZone(0, 50,"Calibration: ");
+  makeStaticTextZone(80, 50,String(calibStep[0]+calibStep[1]));
+  makeStaticTextZone(90, 50,"/ 6");
   display.display();
 }
-
+// Place the sensor horizontally and rotate it at a constant speed, always in the same direction, to calibrate it.
 // ===== INIT =====
 void initDisplay()
 {
