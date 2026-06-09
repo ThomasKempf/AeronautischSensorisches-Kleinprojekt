@@ -59,10 +59,12 @@ void refrechPos(int yaw)
 }
 
 
-void calibrationInstruction()
+void calibrationInstruction(uint8_t calibStep[])
 {
   display.clearDisplay();
   makeStaticTextZone(0, 0,"calibration");
+  makeStaticTextZone(0, 10,String(calibStep[0]));
+  makeStaticTextZone(0, 20,String(calibStep[1]));
   display.display();
 }
 

@@ -10,7 +10,6 @@ float data[3][3]; // accel / giro / magnetic
 float timerDelay = 0.1; // s
 float alpha = 0.98;
 float RPY[3] = {0.0, 0.0, 0.0};
-float offset[2];
 
 volatile bool flag = false;
 
@@ -110,21 +109,6 @@ void controlTendance(uint8_t i, uint8_t tendance[], uint8_t calibStep[],float ol
     newTendance = 0;
     oldValue[i] = data[2][i];
   }
-  // refrech calibStep
-  // Serial.print("i ");
-  // Serial.print(i);
-  // Serial.print(" / oldValue ");
-  // Serial.print(oldValue[i]);
-  // Serial.print(" / dta ");
-  // Serial.print(data[2][i]);
-  // Serial.print(" / newTandance ");
-  // Serial.print(newTendance);
-  // Serial.print("/ tendance ");
-  // Serial.print(tendance[i]);
-  // Serial.print(" / calibStep ");
-  // Serial.print(calibStep[0]);
-  // Serial.print(" ");
-  // Serial.println(calibStep[1]);
   if ((newTendance != 2) && (newTendance != tendance[i]))
   {
     calibStep[i] = calibStep[i] + 1;
@@ -133,40 +117,24 @@ void controlTendance(uint8_t i, uint8_t tendance[], uint8_t calibStep[],float ol
 }
 
 
-void calibration()
+void nextStepCalibration(float max[],float min[],float oldValue[],uint8_t calibStep[],uint8_t tendance[])
 {
-  Serial.begin(115200);
-  float max[2],min[2],oldValue[2] = {10000};
-  uint8_t calibStep[2] = {0, 0}; // 1 repere tendance - 2 repere inverse tendance - 3 calib OK 
-  uint8_t tendance[2] = {2, 2}; // 0 negatif, 1 positif, 2 undef
-  do 
-  {
-    if (flag)
-    {
-      flag = false;
-      readRawData();
-      for (uint8_t i = 0; i < 2; i++)
-      {
-        if (oldValue[i] == 10000)
-        {
-          oldValue[i] = data[2][i];
-        }
-        else
-        {
-          updateMinMax(max,min,i);
-          controlTendance(i, tendance, calibStep, oldValue);
-        }
-      }
-    }
-    Serial.print("calibStep ");
-    Serial.print(calibStep[0]);
-    Serial.print(" ");
-    Serial.println(calibStep[1]);
-  } 
-  while ((calibStep[0] < 3) || (calibStep[1] < 3));
   for (uint8_t i = 0; i < 2; i++)
   {
-    offset[i] = min[i] + ((max[i]-min[i])/2);
+    if (oldValue[i] == 10000)
+    {
+      oldValue[i] = data[2][i];
+      for (uint8_t j = 0; j < 2; j++)
+      {
+        min[i] = data[2][i];
+        max[i] = data[2][i];
+      }
+    }
+    else
+    {
+      updateMinMax(max,min,i);
+      controlTendance(i, tendance, calibStep, oldValue);
+    }
   }
 }
 
@@ -190,17 +158,17 @@ float calcPitch()
   return pitch;
 }
 
-float calcYaw()
+float calcYaw(float offset[])
 {
-  float yaw = atan2(data[2][1], data[2][0]);
+  float yaw = atan2((data[2][0]-offset[0]), (data[2][1]-offset[1]));
   return yaw;
 }
 
-void calcRPY()
+void calcRPY(float offset[])
 {
   RPY[0] = calcRoll();
   RPY[1] = calcPitch();
-  RPY[2] = calcYaw();
+  RPY[2] = calcYaw(offset);
 }
 
 // ===== OUTPUT =====

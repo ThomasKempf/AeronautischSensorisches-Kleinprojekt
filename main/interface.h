@@ -11,6 +11,6 @@ void refrechPos(int yaw);
 
 // init
 void initDisplay();
-void calibrationInstruction();
+void calibrationInstruction(uint8_t calibStep[]);
 
 #endif

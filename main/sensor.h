@@ -16,7 +16,6 @@ extern float alpha;
 extern float RPY[3];
 
 extern volatile bool flag;
-
 // ===== FONCTIONS =====
 void initSensor();
 void setupTimer();
@@ -28,8 +27,8 @@ void readRawData();
 float calcRoll();
 float calcPitch();
 float calcYaw();
-void calcRPY();
-void calibration();
+void calcRPY(float offset[]);
+void nextStepCalibration(float max[],float min[],float oldValue[],uint8_t calibStep[],uint8_t tendance[]);
 
 // extraction
 void extractRPY(int *roll, int *pitch, int *yaw);
