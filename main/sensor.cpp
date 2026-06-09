@@ -12,6 +12,12 @@ float RPY[3] = {0.0, 0.0, 0.0};
 
 volatile bool flag = false;
 
+struct OneEuroFilter {
+  float prev;
+  float prev_d;
+};
+
+
 // ===== TIMER =====
 void setupTimer()
 {
@@ -142,6 +148,25 @@ void nextStepCalibration(float max[],float min[],float oldValue[],uint8_t calibS
 }
 
 
+float oneEuroFilter(float x, OneEuroFilter* f, float dt)
+{
+  float minCutoff = 0.01;  // fréquence de base
+  float beta = 0.4;       // réactivité (IMPORTANT)
+  float dCutoff = 1.0;    // filtre dérivée
+  // dérivée
+  float dx = (x - f->prev) / dt;
+  float alpha_d = 1.0 / (1.0 + (1.0 / (2 * PI * dCutoff * dt)));
+  f->prev_d = alpha_d * dx + (1 - alpha_d) * f->prev_d;
+  // cutoff adaptatif
+  float cutoff = minCutoff + beta * abs(f->prev_d);
+  float alpha = 1.0 / (1.0 + (1.0 / (2 * PI * cutoff * dt)));
+  // filtre principal
+  float result = alpha * x + (1 - alpha) * f->prev;
+  f->prev = result;
+  return result;
+}
+
+
 // ===== CALCUL =====
 float calcRoll()
 {
@@ -161,12 +186,18 @@ float calcPitch()
   return pitch;
 }
 
+
+OneEuroFilter yawFilter = {0, 0};
+
 float calcYaw(float offset[])
 {
-  float yaw = atan2((data[2][1]-offset[1])*(-1), (data[2][0]-offset[0])*(-1));
+  float yaw = atan2((data[2][1]-offset[1])*(-1),
+                    (data[2][0]-offset[0])*(-1));
   yaw = yaw + PI;
+  yaw = oneEuroFilter(yaw, &yawFilter, timerDelay);
   return yaw;
 }
+
 
 void calcRPY(float offset[])
 {
