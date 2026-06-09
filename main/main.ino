@@ -5,6 +5,8 @@ void setup()
 {
   initSensor();
   initDisplay();
+  calibrationInstruction();
+  calibration();
 }
 
 void loop()

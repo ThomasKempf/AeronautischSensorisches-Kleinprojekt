@@ -14,7 +14,7 @@ uint8_t intRadius = 15;
 uint8_t extRadius = 31;
 
 
-void makeStaticTextZone(uint8_t x, uint8_t y, const int &text)
+void makeStaticTextZone(uint8_t x, uint8_t y,String text)
 {
   display.setCursor(x, y);
   display.print(text);
@@ -53,8 +53,16 @@ void refrechPos(int yaw)
 {
   display.clearDisplay();
   drawStaticRepresentation();
-  makeStaticTextZone(0, 0, yaw);
+  makeStaticTextZone(0, 0, String(yaw));
   drawCompassLetters(yaw);
+  display.display();
+}
+
+
+void calibrationInstruction()
+{
+  display.clearDisplay();
+  makeStaticTextZone(0, 0,"calibration");
   display.display();
 }
 

@@ -29,6 +29,7 @@ float calcRoll();
 float calcPitch();
 float calcYaw();
 void calcRPY();
+void calibration();
 
 // extraction
 void extractRPY(int *roll, int *pitch, int *yaw);

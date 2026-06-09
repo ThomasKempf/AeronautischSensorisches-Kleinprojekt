@@ -173,6 +173,6 @@ void loop(void)
     flag = false;
     readRowData();
     calcRPY();
-    printRPY();
+    printToPython();
   }
 }
