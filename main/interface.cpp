@@ -82,7 +82,7 @@ void calibrationInstruction(uint8_t calibStep[])
 
 bool OrientationAlarm(int r,int p)
 {
-  int limit = 20;
+  int limit = 30;
   if (((r > limit) || (r < (limit*(-1)))) || ((p > limit) || (p < (limit*(-1)))))
   {
     display.clearDisplay();

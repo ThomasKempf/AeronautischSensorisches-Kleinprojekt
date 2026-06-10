@@ -151,15 +151,17 @@ void nextStepCalibration(float max[],float min[],float oldValue[],uint8_t calibS
 float oneEuroFilter(float x, OneEuroFilter* f, float dt)
 {
   float minCutoff = 0.01;  // fréquence de base
-  float beta = 0.4;       // réactivité (IMPORTANT)
-  float dCutoff = 1.0;    // filtre dérivée
+  float beta = 0.02;       // réactivité (IMPORTANT)
+  float dCutoff = 10;    // filtre dérivée
   // dérivée
-  float dx = (x - f->prev) / dt;
-  float alpha_d = 1.0 / (1.0 + (1.0 / (2 * PI * dCutoff * dt)));
-  f->prev_d = alpha_d * dx + (1 - alpha_d) * f->prev_d;
+  float dx = (x - f->prev) / dt; // différence entre nouvelle et encienne mesure, divisé par le temps, une sorte de vitesse
+  float lowPassFilter_d = 1.0 / (2 * PI * dCutoff * dt);
+  float alpha_d = 1.0 / (1.0 + lowPassFilter_d);
+  f->prev_d = alpha_d * dx + (1 - alpha_d) * f->prev_d; // filtre la différence 
   // cutoff adaptatif
-  float cutoff = minCutoff + beta * abs(f->prev_d);
-  float alpha = 1.0 / (1.0 + (1.0 / (2 * PI * cutoff * dt)));
+  float cutoff = minCutoff + beta * abs(f->prev_d); // 
+  float lowPassFilter = 1.0 / (2 * PI * cutoff * dt);
+  float alpha = 1.0 / (1.0 + lowPassFilter);
   // filtre principal
   float result = alpha * x + (1 - alpha) * f->prev;
   f->prev = result;
@@ -187,14 +189,15 @@ float calcPitch()
 }
 
 
-OneEuroFilter yawFilter = {0, 0};
+OneEuroFilter xFilter = {0, 0};
+OneEuroFilter yFilter = {0, 0};
 
 float calcYaw(float offset[])
 {
-  float yaw = atan2((data[2][1]-offset[1])*(-1),
-                    (data[2][0]-offset[0])*(-1));
+  float xF = oneEuroFilter((data[2][0] - offset[0]) * (-1), &xFilter, timerDelay);
+  float yF = oneEuroFilter((data[2][1] - offset[1]) * (-1), &yFilter, timerDelay);
+  float yaw = atan2(yF,xF);
   yaw = yaw + PI;
-  yaw = oneEuroFilter(yaw, &yawFilter, timerDelay);
   return yaw;
 }
 
